@@ -985,8 +985,8 @@ def fit_ring(pts: Sequence[Point], fit_tol: float, corner_cos: float = 0.5,
     if not corners:
         corners = [0]
     # spans between consecutive corners, wrapping around
-    cmds: List[Command] = [('M', simp[corners[0]][0], simp[corners[0]][1])]
     ordered = sorted(set(corners + [0]))
+    cmds: List[Command] = [('M', simp[ordered[0]][0], simp[ordered[0]][1])]
     for a, b in zip(ordered, ordered[1:]):
         span = simp[a:b + 1]
         if len(span) >= 2:

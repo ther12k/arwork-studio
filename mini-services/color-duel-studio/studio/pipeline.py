@@ -1668,9 +1668,8 @@ def _paint_element(p) -> str:
             op = f' opacity="{fmt_num(p["opacity"], 3)}"'
         return (f'<path fill="none" stroke="{_xa(p["fill"])}" stroke-width="{number(p.get("strokeWidth", 1.5))}"'
                 f'{op} stroke-linecap="round" stroke-linejoin="round" d="{p["d"]}"/>')
-    attrs = [f'fill="{_xa(p["fill"])}"']
-    if p.get('fillRule') and p['fillRule'] != 'evenodd':
-        attrs.append(f'fill-rule="{p["fillRule"]}"')
+    rule = p.get('fillRule') or 'evenodd'
+    attrs = [f'fill="{_xa(p["fill"])}"', f'fill-rule="{rule}"']
     if p.get('fillOpacity') is not None and p['fillOpacity'] < 0.999:
         attrs.append(f'fill-opacity="{fmt_num(p["fillOpacity"], 3)}"')
     if p.get('opacity') is not None and p['opacity'] < 0.999:

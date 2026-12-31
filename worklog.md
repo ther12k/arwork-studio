@@ -2161,3 +2161,17 @@ Work Log:
 - The paired browser gate mounts all five golden exports, tests overlap and wrong numbers, reopens a Solo album, verifies a fresh Arena duel, restores custom HEX, and accepts coherent version changes but rejects mismatched bytes. Bot fills never enter the album.
 Stage Summary:
 - Lugas is used only by the loopback game. The Studio editor and release script are unchanged. The runtime digest and version identity constraints are documented. Fixture staging does not imply redistribution or publication rights.
+
+---
+Task ID: Sunburst regression fixes (GitHub #2, #3)
+Agent: Sol (Oracle)
+Task: Keep raster SVG exports consistent with the runtime and fix the closed-chain partition failure without changing QA tolerances.
+
+Work Log:
+- Filled paint and ink paths now write the same `evenodd` default used by the board, while explicit `nonzero` and stroke-only ink are preserved. Cairo pixel tests cover numbered and finished exports at same-winding holes. Re-emitting Alpine Cabin, Garden Neighbors and City Park at their original geometry and paint leaves each runtime content hash unchanged.
+- Closed spline rings now start at the same vertex as the first fitted span. When the first detected corner came later, the old `M` applied the first curve from the wrong point and `Z` added an unintended chord. A deterministic nested raster mask reproduced 242.34 px² missing and 191.16 px² overlap before the fix; both are zero after.
+- Oracle replay: original Treehouse master `479aea1c793c53e053d6226641a88a814aa7f6fae002d132f7ceb6d30ddcd70c`, exact issue #3 spline settings. Before: 619.07 px² missing, 912.03 px² overlapping. After: Easy, 24 playable regions / 8 palette groups, zero missing/overlapping area and zero roundtrip empty pixels, 1,148 curved gameplay commands.
+- The unpinned legacy game CI on `main` could not find the old Arena on current Color Duel `main`. This PR instead stacks on companion #1 at `a7eaedb`, reusing its pinned legacy and Bun 1.5 Lugas journeys with no changes to the companion branch.
+
+Stage Summary:
+- QA thresholds and existing game catalog bytes are unchanged. Recompiled bundles are local review material only; publish HOLD.
