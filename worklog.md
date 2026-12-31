@@ -2175,3 +2175,15 @@ Work Log:
 
 Stage Summary:
 - QA thresholds and existing game catalog bytes are unchanged. Recompiled bundles are local review material only; publish HOLD.
+
+---
+Task ID: Sunburst tap-target diagnostics (GitHub #5)
+Agent: Sol (Oracle)
+Task: Make the narrow playable target tail visible to artists without changing puzzle scoring or geometry gates.
+
+Work Log:
+- The JSON QA report now includes label-centered circle diameters projected at the existing 360 px / 8× reference, both target counts, and the ten tightest playable IDs. Tests cover thresholds, ties, percentiles and decoration exclusion.
+- Oracle review fixture replay: Clockwork City p10 = 44.00 px; Mandala Garden p10 = 61.70 px. City Park's one sub-44 px region is `r-00200` at 43.37 px, even though the existing 24 px gate flags none of these boards.
+
+Stage Summary:
+- Report-only: unchanged difficulty, geometry gates, runtime identity and catalog. Publish HOLD.

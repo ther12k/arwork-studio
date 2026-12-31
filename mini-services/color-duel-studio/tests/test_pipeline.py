@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw
 from shapely.geometry import Polygon,Point
 from studio.pipeline import *
 from studio.models import BuildSettings,EditRequest
-from studio.pipeline import _object_region_budgets  # phase-gate engine (underscore = not star-exported)
+from studio.pipeline import _object_region_budgets, _tap_target_quality
 
 @pytest.fixture(scope='module')
 def asset(tmp_path_factory):
@@ -40,6 +40,30 @@ def test_partition_and_holes(asset):
     assert len(r['rings'])==2
     assert r['d'].count('M ')==2 and r['d'].count(' Z')==2
     assert poly.contains(Point(r['label']['x'],r['label']['y']))
+
+def test_tap_target_quality_projects_clearance_and_breaks_ties_by_id():
+    regions = [{'id': rid, 'label': {'clearance': px / 8}} for rid, px in
+               [('mid', 44), ('rim-b', 20), ('tip', 19), ('safe', 60), ('rim-a', 20), ('edge', 24)]]
+    qa = _tap_target_quality(regions, 720)
+    assert (qa['fitBoardWidthPx'], qa['zoom']) == (360, 8)
+    assert (qa['minDiameterPx'], qa['p10DiameterPx']) == (19, 19.5)
+    assert (qa['below24PxCount'], qa['below44PxCount']) == (3, 4)
+    assert [entry['id'] for entry in qa['tightestRegions']] == ['tip', 'rim-a', 'rim-b', 'edge', 'mid', 'safe']
+    assert _tap_target_quality([], 720)['p10DiameterPx'] is None
+
+def test_validation_tap_target_quality_excludes_decorations(asset):
+    bundle = load_bundle(asset/'bundle')
+    geometry = bundle['geometry']
+    decoration = geometry['regions'].pop()
+    decoration['label']['clearance'] = 0.01
+    geometry['decorations'].append(decoration)
+    bundle['manifest']['regionCount'] = len(geometry['regions'])
+    qa = validate_bundle(bundle)
+    assert qa['passed'], qa['errors']
+    targets = qa['tapTargetQuality']
+    assert targets == _tap_target_quality(geometry['regions'], geometry['viewBox'][2])
+    assert qa['smallTargetCount'] == targets['below24PxCount']
+    assert all(entry['id'] != decoration['id'] for entry in targets['tightestRegions'])
 
 def test_spline_raster_partition_with_nested_sunburst_chains(tmp_path, monkeypatch):
     from studio import pipeline
