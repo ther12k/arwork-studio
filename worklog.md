@@ -2152,3 +2152,12 @@ Work Log:
 
 Stage Summary:
 - Content now has a production answer: git carries code + catalog configuration; the release pipeline carries the bytes, content-addressed and verified, catalog published last. Remaining backlog per review: 'content updated — progress reset' UX notice, then Daily/duel depth; the fork-vs-upstream governance decision stays with the reviewer.
+
+---
+Task ID: Color Duel #1 — Slice 1 paired consumer
+Agent: Oracle Sol
+Work Log:
+- Keep the static game baseline and add an exact-revision Lugas consumer lane. Staging verifies archive and lean runtime hashes, preserves original JSON, stages generated cards under immutable version paths and switches the QA catalog last.
+- The paired browser gate mounts all five golden exports, tests overlap and wrong numbers, reopens a Solo album, verifies a fresh Arena duel, restores custom HEX, and accepts coherent version changes but rejects mismatched bytes. Bot fills never enter the album.
+Stage Summary:
+- Lugas is used only by the loopback game. The Studio editor and release script are unchanged. The runtime digest and version identity constraints are documented. Fixture staging does not imply redistribution or publication rights.
