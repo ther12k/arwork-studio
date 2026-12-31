@@ -119,6 +119,14 @@ python scripts/compile_artwork.py examples/treehouse-source.png output/my-art --
 
 `tests/browser_smoke.py` is a direct-browser smoke script for a local Chromium environment. See `docs/TEST_REPORT.md` for what was actually executed here, including limitations.
 
+### Replay a generated raster pack
+
+```bash
+python scripts/replay_raster.py /path/to/artwork.json /path/to/approved-master.png output/replayed-art
+```
+
+The receipt must record the full `generation.settings` and the original `provenance.masterSha256`, `segmentDensity`, and `colorMergeDeltaE`. The script verifies the image bytes, replays the build with the current Studio compiler, and preserves the rest of the recorded provenance (including the prompt and model if present). It writes a validated local draft and `runtime.zip` only to a new directory. If the receipt includes a lean `runtime.contentHash`, the JSON result says whether the replay matches it; a different digest can be expected after a compiler change. Nothing is published or added to a catalog.
+
 ## Important limits
 
 This is a working local **MVP**, not a hosted production service. Automatic segmentation is image-aware, not semantic: it may split a flower or combine an unwanted part of a roof. Review, merge, fix labels and assign objects before shipping. Semantic segmentation and node-level boundary editing remain next-stage work; the cut/pen tools, auto-subdivide and edges layers cover the region-topology part of that gap.
