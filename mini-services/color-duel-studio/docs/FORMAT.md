@@ -9,6 +9,8 @@
 
 All files use the same `[0, 0, width, height]` viewBox. `rings[0]` is the exterior boundary; subsequent rings are holes. Regions use curved M/L/C/Q/Z masters (schema 2); flattened rings are derived approximations. Both rendering and hit testing honor the per-region `fillRule` (`evenodd` default, source rule preserved).
 
+Filled paint and ink paths also default to `evenodd` and preserve explicit `nonzero`. Static exports emit the resolved rule explicitly because SVG itself defaults to `nonzero`.
+
 ## Layer order
 
 - Cached detailed vector paint once across the full canvas.

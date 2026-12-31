@@ -41,6 +41,33 @@ def test_partition_and_holes(asset):
     assert r['d'].count('M ')==2 and r['d'].count(' Z')==2
     assert poly.contains(Point(r['label']['x'],r['label']['y']))
 
+def test_spline_raster_partition_with_nested_sunburst_chains(tmp_path, monkeypatch):
+    from studio import pipeline
+
+    grid = Image.new('L', (55, 55), 1)
+    draw = ImageDraw.Draw(grid)
+    draw.polygon([(23, 1), (15, 4), (6, 11), (2, 20), (3, 29), (7, 39), (13, 45), (22, 48),
+                  (31, 48), (41, 44), (46, 37), (50, 28), (50, 17), (47, 11), (42, 5), (35, 2)], fill=2)
+    draw.polygon([(24, 3), (14, 7), (7, 15), (5, 21), (5, 31), (9, 38), (15, 44), (22, 46),
+                  (30, 46), (38, 43), (44, 37), (47, 31), (48, 21), (44, 12), (38, 7), (31, 4)], fill=3)
+    labels = np.asarray(grid, dtype=np.int32)
+    rgb = np.array([[0, 0, 0], [145, 204, 221], [216, 113, 85], [237, 218, 138]], dtype=np.uint8)[labels]
+    source = tmp_path/'master.png'
+    Image.fromarray(rgb).save(source)
+    monkeypatch.setattr(pipeline, '_image_labels', lambda *_args, **_kwargs: (rgb, labels, grid.size, grid.size))
+
+    settings = BuildSettings(backend='spline-local', min_label_radius=3)
+    result = compile_image(source, tmp_path/'bundle', artwork_id='sunburst-chains',
+                           version='0.1.0', title='Nested Sunburst chains', settings=settings)
+    qa = result['validation']
+    assert qa['passed']
+    assert qa['geometry']['backend'] == 'spline-local'
+    assert qa['geometry']['curvedCommands'] > 0
+    assert qa['geometry']['partitionToleranceAllowance'] == 0
+    assert qa['missingArea'] == pytest.approx(0, abs=1e-8)
+    assert qa['overlapArea'] == pytest.approx(0, abs=1e-8)
+    assert qa['roundtripEmptyPixels'] == 0
+
 def test_numbered_states_match(asset):
     b=load_bundle(asset/'bundle');text=(asset/'bundle'/'numbered.svg').read_text()
     for r in b['geometry']['regions']:assert r['d'] in text
@@ -391,6 +418,43 @@ def test_export_layer_order_matches_runtime(ink_asset):
     paint=numbered.index('data-layer="paint"')
     masks=numbered.index('fill="white"')
     assert paint<masks<numbered.index('data-layer="ink"')<numbered.index('data-layer="edges"')
+
+@pytest.mark.parametrize('fill_rule', [None, 'evenodd', 'nonzero'])
+def test_export_same_winding_paint_and_ink_holes(ink_asset, tmp_path, fill_rule):
+    import cairosvg
+
+    bundle = load_bundle(ink_asset/'bundle')
+    paint = bundle['paint']
+    paint['paths'] = [{'d': 'M0 0H200V200H0Z', 'fill': '#70B9E3'}]
+    paint['inkPaths'] = []
+    out = tmp_path/'bundle'
+
+    def render(name):
+        return Image.open(io.BytesIO(cairosvg.svg2png(url=str(out/name)))).convert('RGBA')
+
+    emit_bundle(out, bundle, previews=False)
+    base_numbered = render('numbered.svg')
+    compound = 'M10 10H50V50H10Z M20 20H40V40H20Z'
+    entry = {'d': compound, 'fill': '#000000'}
+    if fill_rule is not None:
+        entry['fillRule'] = fill_rule
+    paint['paths'].append(entry)
+    paint['inkPaths'] = [{**entry, 'd': 'M60 10H100V50H60Z M70 20H90V40H70Z'},
+                         {'d': 'M110 10H150', 'fill': '#223344', 'filled': False, 'strokeWidth': 2}]
+    emit_bundle(out, bundle, previews=False)
+
+    black = (0, 0, 0, 255)
+    colored = render('colored.svg')
+    numbered = render('numbered.svg')
+    underpaint = (112, 185, 227, 255)
+    assert colored.getpixel((15, 15)) == colored.getpixel((65, 15)) == black
+    assert numbered.getpixel((65, 15)) == black
+    assert colored.getpixel((30, 30)) == colored.getpixel((80, 30)) == (
+        black if fill_rule == 'nonzero' else underpaint)
+    assert base_numbered.getpixel((80, 30)) != black
+    assert numbered.getpixel((80, 30)) == (
+        black if fill_rule == 'nonzero' else base_numbered.getpixel((80, 30)))
+    assert numbered.getpixel((130, 10)) == (34, 51, 68, 255)
 
 def test_pen_requires_palette(pen_asset,tmp_path):
     with pytest.raises(ValueError,match='number group'):
