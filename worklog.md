@@ -2187,3 +2187,15 @@ Work Log:
 
 Stage Summary:
 - Report-only: unchanged difficulty, geometry gates, runtime identity and catalog. Publish HOLD.
+
+---
+Task ID: Dense hit-test validation (GitHub #6)
+Agent: Sol (Oracle)
+Task: Eliminate repeated playable-candidate scans in dense geometry QA without changing validation.
+
+Work Log:
+- QA now precomputes the ordered playable portion of its prepared rings once. Every region, including decorations, still contributes the same probes; only playable regions can own one.
+- Oracle 8+3 Sunburst corpus at Color Duel `8b812b6`: all 11 full validation reports are identical before and after. One wall-clock A/B sweep took 445.5 s before versus 51.8 s after for validation only. Clockwork City (340 playable + 435 precolored) took 137.7 s versus 15.5 s. These are local comparisons, not CI or end-to-end compile baselines.
+
+Stage Summary:
+- Focused partition, ownership, tap-target and adapter tests passed (11). No release or catalog changes. Publish HOLD.

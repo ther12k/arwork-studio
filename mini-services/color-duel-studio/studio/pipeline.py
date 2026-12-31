@@ -1760,6 +1760,7 @@ def validate_bundle(bundle: dict, roundtrip=True) -> dict:
     fill_rules = {'evenodd': 0, 'nonzero': 0}
     label_mismatches = []
     prep = [(r, r.get('flat', {}).get('rings') or r.get('rings') or []) for r in regs]
+    playable_prep = prep[:len(g['regions'])]
     z_order = {id(r): k for k, (r, _rings) in enumerate(prep)}
     for r, rings in prep:
         if r['id'] in ids: errors.append('Duplicate region ID.')
@@ -1807,8 +1808,8 @@ def validate_bundle(bundle: dict, roundtrip=True) -> dict:
                 probes.append((probe[0], probe[1], False))
         for px, py, is_label in probes:
             hit_samples += 1
-            owners = [other for other, other_rings in prep
-                      if other is not r and other in g['regions']
+            owners = [other for other, other_rings in playable_prep
+                      if other is not r
                       and other['bbox'][0] <= px <= other['bbox'][2]
                       and other['bbox'][1] <= py <= other['bbox'][3]
                       and point_in_rings_rule(other_rings, px, py,
