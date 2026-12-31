@@ -78,7 +78,7 @@ def main() -> None:
     print(f'building Color Duel at {g} ({pin["sha"][:8]}{", dirty" if pin["dirty"] else ""})...')
     # The game is a bun project (bun.lock).
     if not (g / 'node_modules').is_dir():
-        subprocess.run(['bun', 'install'], cwd=g, check=True)
+        subprocess.run(['bun', 'install', '--frozen-lockfile'], cwd=g, check=True)
     subprocess.run(['bun', 'run', 'build'], cwd=g, check=True)
 
     if SERVE.exists():

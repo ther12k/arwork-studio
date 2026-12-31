@@ -1,10 +1,17 @@
 # Task 41 — Artwork Content Release Pipeline
 
 The game repo intentionally does NOT track the hundreds of MB of generated
-artwork packages — only `public/artworks/catalog.json` is in git. This
-document is the contract for delivering the actual content from the Studio
+artwork packages. Besides the cleared starter, artwork needs to arrive from
+the Studio; this document describes delivery
 to a deployment (local dev, CI, or production storage) without ever letting
 a player see a catalog entry whose bytes are absent.
+
+Color Duel's Lugas v1 consumer distinguishes the lean runtime digest from
+the distribution `releaseHash`. The manifest, regions, catalog and immutable
+versioned folder must all declare the same version. Do not use a folder-only
+version bump to feed that consumer; re-export an internally consistent revision
+and validate it before switching its catalog. The paired game gate stages
+original fixture bytes on loopback only.
 
 ## The one unbreakable ordering rule
 

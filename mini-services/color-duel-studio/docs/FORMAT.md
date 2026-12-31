@@ -126,7 +126,7 @@ The engine is also exposed as a revision action: `POST /api/projects/{pid}/optim
 
 ## Versioning and state
 
-`contentHash = SHA256(exact regions.json bytes + exact palette.json bytes + exact paint.json bytes)`.
+Authoring revisions use `contentHash = SHA256(exact regions.json bytes + exact palette.json bytes + exact paint.json bytes)`. Lean runtime exports re-serialize geometry and use `SHA256(raw regions.json + raw paint.json + raw palette.json)` with no separators; verify the runtime manifest's `runtime.contentHash`. Authoring checksums inherited by a lean export are not its runtime byte hashes. A pack's separate distribution `releaseHash` covers its manifest, card, and runtime files.
 
 Save player progress separately:
 
