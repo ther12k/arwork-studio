@@ -14,6 +14,7 @@ These encode the acceptance rules the engineering review demanded:
 4. RECOLOR semantics - 'recolor' changes the visible appearance, 'palette'
    changes the number group.
 """
+import hashlib
 import json
 import shutil
 import subprocess
@@ -91,6 +92,47 @@ def test_fresh_svg_master_passes_shipped_adapter(svg_bundle, raster_bundle):
     proc = _run_adapter(svg_bundle, raster_bundle)
     assert proc.returncode == 0, f'shipped adapter rejected a fresh compile:\n{proc.stdout}\n{proc.stderr}'
     assert 'FAIL' not in proc.stdout
+
+
+def test_raster_replay_checks_receipt_and_preserves_lean_identity(raster_bundle, tmp_path):
+    import io
+    from zipfile import ZipFile
+
+    source = raster_bundle / 'source-master.png'
+    manifest = load_bundle(raster_bundle)['manifest']
+    with ZipFile(io.BytesIO(make_export(raster_bundle, include_authoring=False))) as archive:
+        manifest['runtime'] = json.loads(archive.read('artworks/raster-test/artwork.json'))['runtime']
+    manifest['provenance'] = {'masterSha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+                              'segmentDensity': 1, 'colorMergeDeltaE': 0, 'prompt': 'Retained receipt'}
+    receipt, output = tmp_path / 'receipt.json', tmp_path / 'replayed'
+    receipt.write_text(json.dumps(manifest))
+    command = [sys.executable, str(ROOT / 'scripts/replay_raster.py'), str(receipt)]
+
+    wrong_source = tmp_path / 'wrong.png'
+    wrong_source.write_bytes(b'not the approved image')
+    rejected = subprocess.run(command + [str(wrong_source), str(output)], capture_output=True, text=True)
+    assert rejected.returncode == 1
+    assert 'Source SHA-256 does not match' in rejected.stderr
+    assert not output.exists()
+
+    valid_command = command + [str(source), str(output)]
+    incomplete = {**manifest, 'generation': {'settings': {'backend': 'spline-local'}}}
+    receipt.write_text(json.dumps(incomplete))
+    rejected = subprocess.run(valid_command, capture_output=True, text=True)
+    assert rejected.returncode == 1
+    assert 'record the complete raster build settings' in rejected.stderr
+    assert not output.exists()
+    receipt.write_text(json.dumps(manifest))
+
+    rebuilt = subprocess.run(valid_command, capture_output=True, text=True, check=True)
+    assert json.loads(rebuilt.stdout)['matchesRecordedRuntime'] is True
+    assert (output / 'runtime.zip').is_file()
+    assert load_bundle(output)['manifest']['provenance'] == manifest['provenance']
+
+    repeated = subprocess.run(valid_command, capture_output=True, text=True)
+    assert repeated.returncode == 1
+    assert 'Output path already exists' in repeated.stderr
+    assert (output / 'runtime.zip').is_file()
 
 
 def test_lean_runtime_export_passes_shipped_adapter(svg_bundle, tmp_path):

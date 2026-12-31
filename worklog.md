@@ -2175,3 +2175,15 @@ Work Log:
 
 Stage Summary:
 - QA thresholds and existing game catalog bytes are unchanged. Recompiled bundles are local review material only; publish HOLD.
+
+---
+Task ID: Checked raster replay (GitHub #8)
+Agent: Sol (Oracle)
+Task: Rebuild held raster packs offline from their existing authoring receipts instead of hand-copying build arguments.
+
+Work Log:
+- `scripts/replay_raster.py` verifies the staged source digest, requires a complete build profile, preserves provenance, and writes a validated draft plus lean archive to a new directory. It reports both actual and recorded lean digests without conflating a successful rebuild with unchanged bytes.
+- CLI regression: an unchanged fixture matches its recorded lean digest; a wrong master, an incomplete profile, and a repeated output path all fail without replacing the draft. In Oracle dogfood, Alpine Cabin rebuilt at 24 regions and passed the Bun 1.5 adapter. Its digest changed under the spline fix as expected; the original pack and game catalog were untouched.
+
+Stage Summary:
+- No provider calls, release actions or catalog changes. Publish HOLD.
