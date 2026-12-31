@@ -1726,6 +1726,22 @@ def _edges_overlay(g: dict) -> str:
 # Validation (geometry tests; visual review is reported separately)
 # ---------------------------------------------------------------------------
 
+def _tap_target_quality(regions: list, canvas_width: float) -> dict:
+    fit_width, zoom = 360, 8
+    diameters = sorted((2 * r['label']['clearance'] * fit_width / canvas_width * zoom, r['id'])
+                       for r in regions)
+    sizes = [diameter for diameter, _ in diameters]
+    return {
+        'fitBoardWidthPx': fit_width,
+        'zoom': zoom,
+        'minDiameterPx': round(sizes[0], 2) if sizes else None,
+        'p10DiameterPx': round(float(np.percentile(sizes, 10)), 2) if sizes else None,
+        'below24PxCount': sum(size < 24 for size in sizes),
+        'below44PxCount': sum(size < 44 for size in sizes),
+        'tightestRegions': [{'id': rid, 'diameterPx': round(diameter, 2)} for diameter, rid in diameters[:10]],
+    }
+
+
 def validate_bundle(bundle: dict, roundtrip=True) -> dict:
     m, g, p, paint = bundle['manifest'], bundle['geometry'], bundle['palette'], bundle['paint']
     errors = []; warnings = []
@@ -1857,9 +1873,10 @@ def validate_bundle(bundle: dict, roundtrip=True) -> dict:
                           f'(allowance {pixel_allowance}).')
         elif empty_pixels:
             warnings.append(f'Raster roundtrip left {empty_pixels} sub-pixel boundary pixels uncovered (within flatten tolerance).')
-    small = [r['id'] for r in g['regions'] if 2 * r['label']['clearance'] * 360 / w * 8 < 24]
-    if small:
-        warnings.append(f'{len(small)} regions have less than a 24px inscribed target at 8x zoom on a 360px-wide canvas; inspect or merge them.')
+    tap_targets = _tap_target_quality(g['regions'], w)
+    small_count = tap_targets['below24PxCount']
+    if small_count:
+        warnings.append(f'{small_count} regions have less than a 24px inscribed target at 8x zoom on a 360px-wide canvas; inspect or merge them.')
     if hit_mismatches:
         warnings.append(f'Hit-test alignment: {len(hit_mismatches)}/{hit_samples} interior probes resolve to a lower region than expected: '
                         + '; '.join(hit_mismatches[:4]))
@@ -1885,7 +1902,8 @@ def validate_bundle(bundle: dict, roundtrip=True) -> dict:
         'fixedRegions': len(g.get('decorations', [])), 'paletteGroups': len(p),
         'paintPaths': len(paint['paths']), 'paintSubshapes': paint.get('sourceColorShapeCount'),
         'area': total_area, 'canvasArea': w * h, 'overlapArea': overlap, 'missingArea': missing,
-        'roundtripEmptyPixels': empty_pixels, 'smallTargetCount': len(small),
+        'roundtripEmptyPixels': empty_pixels, 'smallTargetCount': small_count,
+        'tapTargetQuality': tap_targets,
         'precoloredAreaPercent': round(100 * fixed / (w * h), 3), 'humanReviewed': False,
         'colorAnswerConsistency': {'checked': color_checked, 'conflictCount': len(color_conflicts),
                                    'conflictRegionIds': color_conflicts[:20],
